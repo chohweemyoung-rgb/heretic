@@ -96,6 +96,7 @@ from .reproduce import (
     collect_reproducibles,
     load_reproduction_information,
 )
+from .security import validate_reproduction_plugins
 from .system import empty_cache, get_accelerator_info
 from .utils import (
     ask_if_unset,
@@ -271,6 +272,10 @@ def run():
 
         settings = Settings.model_validate_init_only(
             reproduction_information["settings"], settings
+        )
+        validate_reproduction_plugins(
+            settings,
+            allow_untrusted=settings.allow_untrusted_plugins_in_reproduce,
         )
 
     if settings.seed is None:

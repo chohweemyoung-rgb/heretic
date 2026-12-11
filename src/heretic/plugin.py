@@ -56,11 +56,22 @@ def is_builtin_plugin(name: str) -> bool:
     """
     Whether the plugin name refers to a plugin that ships with Heretic.
 
-    Only built-in plugins can be resolved when reproducing a model, so external
-    plugins (file paths or third-party import paths) disable the reproducibility
-    offer during upload.
+    Only built-in plugins can be resolved safely when reproducing a model, so
+    external plugins (file paths or third-party import paths) disable the
+    reproducibility offer during upload and are blocked in --reproduce mode
+    by default.
     """
-    return name.startswith("heretic.")
+    if ":" in name:
+        return False
+
+    parts = name.split(".")
+    if len(parts) < 3 or parts[0] != "heretic":
+        return False
+
+    if parts[1] not in {"scorers", "modifiers"}:
+        return False
+
+    return all(part.isidentifier() for part in parts)
 
 
 def load_plugin(
