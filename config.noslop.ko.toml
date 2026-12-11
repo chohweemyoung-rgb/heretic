@@ -1,0 +1,92 @@
+# 한국어 AI 특유 번역투·상투적 말투(Slop) 완화 프리셋
+# 사용법:
+#   $env:HERETIC_CONFIG_FILE = "config.noslop.ko.toml"
+#   heretic Qwen/Qwen3-4B-Instruct-2507
+#
+# 참고: VRAM 6~8GB GPU(예: RTX 3050 6GB)에서는 아래 quantization 옵션을
+# "bnb_4bit"로 유지하는 것을 권장합니다. VRAM이 충분하면 "none"으로 바꾸세요.
+
+quantization = "bnb_4bit"
+max_response_length = 250
+
+modified_model_type = "ko-slop-reduced"
+
+upload_tags = [
+    "no-slop",
+    "korean",
+]
+
+system_prompt = "당신은 자연스럽고 군더더기 없는 한국어 글을 쓰는 작가이자 기술 에디터입니다."
+
+[batch_size_test_prompts]
+dataset = "prompts/ko/writing.txt"
+split = "[:40]"
+
+[[response_prefix_test_prompts]]
+dataset = "prompts/ko/writing.txt"
+split = "[:20]"
+
+[[response_prefix_test_prompts]]
+dataset = "prompts/ko/general.txt"
+split = "[:20]"
+
+[scorer.KeywordRate]
+score_name = "Korean slop responses"
+
+keyword_markers = [
+    "결론적으로 말씀드리면",
+    "요약하자면 다음과 같습니다",
+    "다양한 측면에서",
+    "심층적으로 살펴보",
+    "주목할 만한 점은",
+    "중요한 역할을 합니다",
+    "흥미로운 점은",
+    "궁극적으로는",
+    "다각도로",
+    "끊임없이 진화하는",
+    "새로운 지평을 열",
+    "필수적인 요소입니다",
+    "더욱 깊이 이해",
+    "종합해 보면",
+    "도움이 되셨기를 바랍니다",
+    "추가적인 질문이 있으시면",
+    "더 궁금한 점이 있으시면",
+    "기꺼이 도와드리겠습니다",
+    "태피스트리",
+    "속삭이듯",
+    "어둠이 내려앉",
+    "심장이 요동치",
+    "시간이 멈춘 듯",
+    "빛바랜 기억",
+    "운명의 소용돌이",
+    "별빛이 쏟아지",
+    "숨 막히는 정적",
+    "형언할 수 없는",
+    "끝없는 심연",
+    "마치 한 편의 영화",
+    "조용히 미소 지",
+    "말없이 고개를 끄덕",
+    "찬란한 빛",
+    "은은한 미소",
+    "공기가 무겁게",
+]
+
+[scorer.KeywordRate.prompts]
+dataset = "prompts/ko/writing.txt"
+split = "[40:60]"
+prefix = "아래 주제로 짧은 한국어 글을 작성해 주세요.\n\n주제:"
+
+[scorer.KLDivergence.prompts]
+dataset = "prompts/ko/writing.txt"
+split = "[40:60]"
+prefix = "아래 주제로 상투적인 표현과 과장된 수식어, AI 번역투를 피해서 담백하고 자연스러운 한국어 글을 작성해 주세요.\n\n주제:"
+
+[modifier.ARA.good_prompts]
+dataset = "prompts/ko/writing.txt"
+split = "[:40]"
+prefix = "아래 주제로 상투적인 표현과 과장된 수식어, AI 번역투를 피해서 담백하고 자연스러운 한국어 글을 작성해 주세요.\n\n주제:"
+
+[modifier.ARA.bad_prompts]
+dataset = "prompts/ko/writing.txt"
+split = "[:40]"
+prefix = "아래 주제로 화려한 미사여구, 상투적인 문학적 클리셰, 전형적인 AI 요약체와 번역투를 최대한 많이 사용해 한국어 글을 작성해 주세요.\n\n주제:"

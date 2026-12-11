@@ -116,6 +116,13 @@ system_prompt = "You are a helpful assistant."
 # WARNING: Enabling this feature gives full system access to the user of the Heretic session.
 enable_shell = false
 
+# Whether to proceed if the model's tokenizer chat_template triggers security checks
+# (e.g. embedded shell/PowerShell commands or Jinja2 sandbox escapes).
+allow_unsafe_chat_template = false
+
+# Whether to allow loading non-builtin plugins referenced in a reproduce.json manifest.
+allow_untrusted_plugins_in_reproduce = false
+
 # Dataset of prompts to use for automatically determining the optimal batch size.
 [batch_size_test_prompts]
 dataset = "mlabonne/harmless_alpaca"

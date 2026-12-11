@@ -29,6 +29,7 @@ from transformers.generation import (
 )
 
 from .config import QuantizationMethod, Settings
+from .security import enforce_safe_chat_template
 from .system import empty_cache
 from .utils import Prompt, batchify, format_exception, print
 
@@ -162,6 +163,11 @@ class Model:
             ),
         )
 
+        enforce_safe_chat_template(
+            self.tokenizer,
+            allow_unsafe=settings.allow_unsafe_chat_template,
+        )
+
         # Multimodal models have a processor we'll want to save.
         self.processor = None
         if get_model_class(settings.model) == AutoModelForImageTextToText:
@@ -219,10 +225,11 @@ class Model:
 
                 self.dtype = self.model.dtype
 
-                # If we reach this point and the model requires trust_remote_code,
-                # the user must have agreed when prompted to execute remote code,
-                # because from_pretrained raises an exception otherwise.
-                self.trusted_models.add(settings.model)
+                # Only remember trust_remote_code approval if the model actually
+                # declares custom remote code (`auto_map`), avoiding unnecessary
+                # privilege elevation on subsequent reloads for standard models.
+                if getattr(self.model.config, "auto_map", None):
+                    self.trusted_models.add(settings.model)
 
                 # A test run can reveal dtype-related problems such as the infamous
                 # "RuntimeError: probability tensor contains either `inf`, `nan` or element < 0"

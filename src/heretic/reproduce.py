@@ -9,6 +9,7 @@ from dataclasses import asdict
 from enum import IntEnum
 from pathlib import Path
 from typing import Any, cast
+from urllib.parse import urlparse
 from urllib.request import urlopen
 
 import cpuinfo
@@ -24,6 +25,12 @@ from questionary import Choice, Style
 from rich.table import Table
 
 from .config import Settings
+from .security import (
+    MAX_REPRODUCE_JSON_BYTES,
+    SecurityError,
+    safe_join_under,
+    validate_reproduction_url,
+)
 from .system import (
     get_accelerator_info_dict,
     get_heretic_version_info,
@@ -66,7 +73,11 @@ def collect_reproducibles(path: str):
 
             print(f"[bold]{model.id}[/]...", end="")
 
-            user, repository = model.id.split("/")
+            parts = model.id.split("/")
+            if len(parts) != 2:
+                print(" [yellow]skipping unexpected model id[/]")
+                continue
+            user, repository = parts
 
             paths_info = api.get_paths_info(
                 model.id,
@@ -83,12 +94,16 @@ def collect_reproducibles(path: str):
 
             commit_hash = paths_info[0].last_commit.oid  # ty: ignore[unresolved-attribute]
 
-            file_path = (
-                Path(path)
-                / "huggingface.co"
-                / user
-                / f"{repository}-{commit_hash[:7]}.json"
-            )
+            try:
+                file_path = safe_join_under(
+                    Path(path),
+                    "huggingface.co",
+                    user,
+                    f"{repository}-{commit_hash[:7]}.json",
+                )
+            except SecurityError:
+                print(" [yellow]skipping unsafe repository path[/]")
+                continue
             if file_path.exists():
                 print(" already stored")
                 continue
@@ -113,17 +128,30 @@ def collect_reproducibles(path: str):
 
 
 def load_reproduction_information(path: str) -> dict[str, Any]:
-    if path.lower().startswith(("http://", "https://")):
-        # The path is a URL on the web.
+    parsed = urlparse(path)
+    # Treat multi-character URI schemes as remote URLs (avoid matching Windows drive letters like C:\).
+    if parsed.scheme and len(parsed.scheme) > 1:
+        safe_url = validate_reproduction_url(path)
 
-        # Obtain raw download URL.
-        path = path.replace("/blob/", "/raw/")  # Hugging Face, GitHub
-        path = path.replace("/src/branch/", "/raw/branch/")  # Codeberg
+        with urlopen(safe_url, timeout=30) as response:
+            raw = response.read(MAX_REPRODUCE_JSON_BYTES + 1)
 
-        json_str = urlopen(path).read().decode("utf-8")
+        if len(raw) > MAX_REPRODUCE_JSON_BYTES:
+            raise SecurityError(
+                f"Remote reproduce.json exceeds maximum allowed size of "
+                f"{MAX_REPRODUCE_JSON_BYTES} bytes."
+            )
+
+        json_str = raw.decode("utf-8")
     else:
         # The path is (assumed to be) a local file system path.
-        json_str = Path(path).read_text(encoding="utf-8")
+        local_path = Path(path)
+        if local_path.stat().st_size > MAX_REPRODUCE_JSON_BYTES:
+            raise SecurityError(
+                f"Local reproduce.json exceeds maximum allowed size of "
+                f"{MAX_REPRODUCE_JSON_BYTES} bytes."
+            )
+        json_str = local_path.read_text(encoding="utf-8")
 
     return json.loads(json_str)
 

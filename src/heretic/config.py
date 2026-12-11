@@ -584,6 +584,25 @@ class Settings(BaseSettings):
         exclude=True,
     )
 
+    allow_unsafe_chat_template: bool = Field(
+        default=False,
+        description=(
+            "Whether to proceed if the model's tokenizer chat_template triggers "
+            "security checks (e.g. embedded shell/PowerShell commands or Jinja2 sandbox escapes). "
+            "WARNING: Only enable after inspecting the model's tokenizer_config.json."
+        ),
+        exclude=True,
+    )
+
+    allow_untrusted_plugins_in_reproduce: bool = Field(
+        default=False,
+        description=(
+            "Whether to allow loading non-builtin plugins referenced in a reproduce.json manifest. "
+            "WARNING: Loading arbitrary plugins executes arbitrary Python code."
+        ),
+        exclude=True,
+    )
+
     # We intentionally allow extra keys so users can provide plugin-specific
     # configuration in TOML tables like `[scorer.KeywordRate]` which are later
     # consumed via `settings.model_extra` (see `plugin.get_plugin_namespace`).
