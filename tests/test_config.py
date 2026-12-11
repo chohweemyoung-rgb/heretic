@@ -11,6 +11,7 @@ from unittest.mock import patch
 from pydantic import ValidationError
 
 from heretic.config import ScorerConfig, Settings
+from heretic.utils import ask_if_unset
 
 
 class ScorerConfigTests(unittest.TestCase):
@@ -209,6 +210,20 @@ class SettingsUploadTagsTests(unittest.TestCase):
         with patch("sys.argv", ["heretic", "--upload-tags", '["cli-tag", "test"]']):
             settings = Settings(model="dummy")
             self.assertEqual(settings.upload_tags, ["cli-tag", "test"])
+
+
+class AskIfUnsetTests(unittest.TestCase):
+    def test_skips_lazy_question_factory_when_value_is_set(self) -> None:
+        called = False
+
+        def fail_if_called():
+            nonlocal called
+            called = True
+            raise AssertionError("question factory should not be called")
+
+        result = ask_if_unset("save", fail_if_called)
+        self.assertEqual(result, "save")
+        self.assertFalse(called)
 
 
 if __name__ == "__main__":
